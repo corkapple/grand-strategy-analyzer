@@ -18,6 +18,7 @@ import {
   type CombatReport,
 } from "@/lib/schema";
 import RematchPanel from "@/components/RematchPanel";
+import { CommunityLine } from "@/components/CommunityPanel";
 import { debugReport, lastRun, log, newRun } from "@/lib/log";
 import { fingerprint, leadInfo, pairBattles } from "@/lib/history";
 import { TROOP_LABEL } from "@/lib/strategy";
@@ -391,6 +392,7 @@ export default function AnalyzerView() {
         </section>
       )}
       {battle && <RematchPanel battle={battle} enemy={enemy ?? recon} config={strategy} ledWith={savedBattle?.ledWith} showEnemy={!recon} />}
+      <CommunityLine />
     </div>
   );
 }
