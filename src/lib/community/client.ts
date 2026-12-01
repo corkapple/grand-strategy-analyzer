@@ -9,6 +9,8 @@ export interface CommunityGroup {
   n: number;
   /** Distinct sender-days behind the group (absent in older stats files). */
   senders?: number;
+  /** Share of the reports that came from the biggest single sender (absent in older stats files). */
+  topSenderShare?: number;
   wins: number;
   winRate: number;
   avgOurLoss: number;
@@ -26,9 +28,14 @@ export interface CommunityStats {
 /** A group needs at least this many reports before the app shows it as a statistic. */
 export const MIN_COMMUNITY_N = 10;
 /** ...from at least this many different senders (days of a sender count once), so one person cannot make a statistic. */
-export const MIN_COMMUNITY_SENDERS = 3;
+export const MIN_COMMUNITY_SENDERS = 5;
+/** ...and no single sender may account for more than this share. */
+export const MAX_SENDER_SHARE = 0.3;
 /** Enough reports, from enough different senders, to show a group as a statistic. */
-export const enoughForStats = (g: { n: number; senders?: number }) => g.n >= MIN_COMMUNITY_N && (g.senders === undefined || g.senders >= MIN_COMMUNITY_SENDERS);
+export const enoughForStats = (g: { n: number; senders?: number; topSenderShare?: number }) =>
+  g.n >= MIN_COMMUNITY_N &&
+  (g.senders === undefined || g.senders >= MIN_COMMUNITY_SENDERS) &&
+  (g.topSenderShare === undefined || g.topSenderShare <= MAX_SENDER_SHARE);
 
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let t: ReturnType<typeof setTimeout> | undefined;

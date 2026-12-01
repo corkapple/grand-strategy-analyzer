@@ -60,10 +60,12 @@ async function handle(req, context) {
       const { blobs } = await store.list({ prefix: `s/${day}/` });
       const keys = blobs.map((b) => b.key).sort();
       // Pages of 1000, so a busy day is exported completely (the job follows `next`).
-      const offset = Math.max(0, Number.parseInt(url.searchParams.get("cursor") ?? "0", 10) || 0);
-      const page = keys.slice(offset, offset + 1000);
+      // The cursor is the last key already sent, so samples arriving meanwhile cannot shift the pages.
+      const after = url.searchParams.get("cursor") ?? "";
+      const rest = keys.filter((k) => k > after);
+      const page = rest.slice(0, 1000);
       const samples = (await Promise.all(page.map((k) => store.get(k)))).filter(Boolean).map((t) => JSON.parse(t));
-      return json({ samples, next: offset + 1000 < keys.length ? String(offset + 1000) : null });
+      return json({ samples, next: rest.length > 1000 ? page[page.length - 1] : null });
     }
     if (req.method === "DELETE") {
       const before = url.searchParams.get("before") ?? "";

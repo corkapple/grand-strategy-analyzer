@@ -96,6 +96,8 @@ export const puter: LLMProvider = {
     } catch (e) {
       throw new ProviderError((e as Error).message, "puter");
     }
+    // Check twice: right after the script loads the session can briefly read as signed out.
+    if (!api.auth.isSignedIn()) await new Promise((r) => setTimeout(r, 500));
     if (!api.auth.isSignedIn()) {
       onSignedOut?.();
       throw new ProviderError("Not signed in to Puter. Sign in under Settings → Puter.", "puter");

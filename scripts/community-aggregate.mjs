@@ -44,10 +44,13 @@ export function versionAtLeast(app, min = MIN_APP) {
 
 export function aggregate(rawSamples, now = new Date()) {
   const samples = rawSamples
-    .map((raw) => {
+    .map((raw, i) => {
       const { sender, ...rest } = raw ?? {};
       const v = validateSample(rest);
-      return v.ok ? { ...v.sample, sender: typeof sender === "string" && /^[0-9a-f]{8,32}$/.test(sender) ? sender : "legacy" } : null;
+      if (!v.ok) return null;
+      const known = typeof sender === "string" && /^[0-9a-f]{8,32}$/.test(sender);
+      // Samples from before sender hashes existed are not capped, and each counts as its own sender.
+      return { ...v.sample, sender: known ? sender : "legacy", uid: known ? sender : `legacy-${i}` };
     })
     .filter(Boolean)
     .filter((s) => versionAtLeast(s.app));
@@ -71,7 +74,9 @@ export function aggregate(rawSamples, now = new Date()) {
       enemy,
       lead,
       n: g.length,
-      senders: new Set(g.map((s) => s.sender)).size,
+      senders: new Set(g.map((s) => s.uid)).size,
+      /** Share of the group's reports that came from its biggest single sender. */
+      topSenderShare: r(Math.max(...[...g.reduce((m, s) => m.set(s.uid, (m.get(s.uid) ?? 0) + 1), new Map()).values()]) / g.length, 2),
       wins: wins.length,
       winRate: r(wins.length / g.length, 3),
       avgOurLoss: r(avg(g.map((s) => s.ourLoss)), 4),

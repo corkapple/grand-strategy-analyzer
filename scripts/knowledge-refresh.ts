@@ -33,7 +33,7 @@ const sources: { url: string; label: string }[] = JSON.parse(fs.readFileSync(SOU
 const prev: File = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : { generatedAt: null, sources: [], entries: [] };
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 // The id comes from the verbatim quote (stable across re-wordings by the model), so a fact keeps its id when a page is re-read.
-const idOf = (url: string, quote: string) => sha(`${url}|${quote.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim()}`).slice(0, 16);
+const idOf = (url: string, kind: string, quote: string) => sha(`${url}|${kind}|${quote.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim()}`).slice(0, 16);
 
 async function askGemini(userPrompt: string): Promise<string> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -79,7 +79,7 @@ for (const src of sources) {
     } else {
       const { entries: found, dropped } = verifyFacts(await askGemini(buildExtractPrompt(src.url, text)), text, src);
       const mine = found.map((e) => ({
-        id: idOf(src.url, e.quote),
+        id: idOf(src.url, e.kind, e.quote),
         kind: e.kind,
         statement: e.statement,
         quote: e.quote,
@@ -89,10 +89,12 @@ for (const src of sources) {
         ...(e.counter ? { counter: e.counter } : {}),
         ...(e.formation ? { formation: e.formation } : {}),
       }));
+      // Two facts of the same kind from one quote would share an id: keep the first.
+      const uniq = mine.filter((e, i) => mine.findIndex((x) => x.id === e.id) === i);
       // Facts already published keep their id and date; the rest of this source's facts are replaced.
       const keep = new Map(prev.entries.filter((e) => e.sourceUrl === src.url).map((e) => [e.id, e]));
-      entries = entries.filter((e) => e.sourceUrl !== src.url).concat(mine.map((e) => keep.get(e.id) ?? e));
-      state.status = `${mine.length} facts, ${dropped} discarded (quote not on the page)`;
+      entries = entries.filter((e) => e.sourceUrl !== src.url).concat(uniq.map((e) => keep.get(e.id) ?? e));
+      state.status = `${uniq.length} facts, ${dropped} discarded (not verifiable against the page)`;
     }
   } catch (e) {
     state.hash = old?.hash; // retry next run

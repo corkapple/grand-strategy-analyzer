@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { SHARED_KNOWLEDGE_URL, dueSources, extractionChain, parseShared, updateSource, type EntryStatus, type KnowledgeEntry } from "@/lib/knowledge";
+import { SHARED_KNOWLEDGE_URL, factKey, dueSources, extractionChain, parseShared, updateSource, type EntryStatus, type KnowledgeEntry } from "@/lib/knowledge";
 import { fallbackCandidates } from "@/lib/providers/fallback";
 import { discoverGuides, type Suggestion } from "@/lib/discover";
 import { kAll, kDelete, kPut } from "@/lib/historyDb";
@@ -128,8 +128,9 @@ export const useKnowledge = create<KnowledgeState>((set, get) => ({
       const res = await httpFetch(`${SHARED_KNOWLEDGE_URL}?v=${Math.floor(Date.now() / 60_000)}`, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const incoming = parseShared(await res.json());
-      const have = new Set(get().entries.map((e) => e.id));
-      const fresh = incoming.filter((e) => !have.has(e.id));
+      // A fact you already have counts as seen even when it came with a different id (accepted or rejected stays so).
+      const have = new Set(get().entries.flatMap((e) => [e.id, factKey(e)]));
+      const fresh = incoming.filter((e) => !have.has(e.id) && !have.has(factKey(e)));
       for (const e of fresh) await kPut(e);
       set({
         entries: [...get().entries, ...fresh],

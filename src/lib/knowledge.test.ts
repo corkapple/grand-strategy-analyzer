@@ -184,4 +184,10 @@ describe("shared facts from the repository", () => {
     expect(parseShared(null)).toEqual([]);
     expect(parseShared({ entries: "x" })).toEqual([]);
   });
+  it("keeps one fact when an id repeats, and knows a fact by its source, kind and quote", async () => {
+    const { parseShared, factKey } = await import("./knowledgeCore");
+    const out = parseShared({ entries: [good, { ...good, statement: "Same id again" }] });
+    expect(out).toHaveLength(1);
+    expect(factKey({ sourceUrl: "https://a", kind: "tip", quote: "Bikers, are STRONG!" })).toBe(factKey({ sourceUrl: "https://a", kind: "tip", quote: "bikers are strong" }));
+  });
 });

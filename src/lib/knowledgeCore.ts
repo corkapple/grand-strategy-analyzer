@@ -123,6 +123,9 @@ export function statementMatchesQuote(statement: string, quote: string): boolean
   return true;
 }
 
+/** Same fact, however its id was made: source, kind and the page's own words. */
+export const factKey = (e: { sourceUrl: string; kind: string; quote: string }) => `${e.sourceUrl}|${e.kind}|${words(e.quote)}`;
+
 /** True when every "..."-separated part of the quote appears in the page text. */
 export function quoteInPage(quote: string, pageText: string): boolean {
   const page = ` ${words(pageText)} `;
@@ -280,7 +283,7 @@ export function parseShared(json: unknown, now = Date.now()): KnowledgeEntry[] {
       if (!lead || lead === "mortars" || !name) continue;
       e.formation = { lead, name };
     }
-    out.push(e);
+    if (!out.some((o) => o.id === e.id)) out.push(e);
   }
   return out;
 }
