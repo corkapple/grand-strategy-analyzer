@@ -87,7 +87,7 @@ describe("verifyFacts", () => {
 
   it("flags a counter that contradicts the chart", () => {
     const r = verifyFacts(
-      reply([{ kind: "counter", statement: "Hitmen beat Bruisers", quote: "Bikers are strong against gangsters", counter: { winner: "Shooters", loser: "Gangsters" } }]),
+      reply([{ kind: "counter", statement: "Shooters beat Brawlers", quote: "Speed order: Bikers, Shooters, Brawlers", counter: { winner: "Shooters", loser: "Gangsters" } }]),
       PAGE,
       src,
     );
@@ -98,7 +98,7 @@ describe("verifyFacts", () => {
     const r = verifyFacts(
       reply([
         { kind: "formation", statement: "Use Super Wall", quote: "very effective when attacking with a single shooter type", formation: { lead: "Shooters", name: "Super Wall" } },
-        { kind: "formation", statement: "Gangster Square vs shooters", quote: "very effective when attacking with a single shooter type", formation: { lead: "Shooters", name: "Gangster Square" } },
+        { kind: "formation", statement: "Use it with a single shooter type", quote: "very effective when attacking with a single shooter type", formation: { lead: "Shooters", name: "Gangster Square" } },
       ]),
       PAGE,
       src,
@@ -143,6 +143,21 @@ describe("verifyFacts with too many facts", () => {
     }));
     const r = verifyFacts(JSON.stringify({ facts }), PAGE, src);
     expect(r.entries.length + r.dropped).toBe(40);
+  });
+});
+
+describe("statements must be supported by their quote", () => {
+  it("drops a statement whose troop names or numbers are not in the quote", () => {
+    const r = verifyFacts(
+      reply([
+        { kind: "tip", statement: "Hitmen beat Bruisers by 300%", quote: "Bikers are strong against gangsters" },
+        { kind: "tip", statement: "Bikers are strong against gangsters", quote: "Bikers are strong against gangsters" },
+      ]),
+      PAGE,
+      src,
+    );
+    expect(r.entries).toHaveLength(1);
+    expect(r.dropped).toBe(1);
   });
 });
 

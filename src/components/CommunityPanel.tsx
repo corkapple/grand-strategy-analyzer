@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MIN_COMMUNITY_N } from "@/lib/community/client";
+import { MIN_COMMUNITY_N, enoughForStats } from "@/lib/community/client";
 import { COMMUNITY_URL } from "@/lib/community/config";
 import { TROOP_LABEL, type TroopType } from "@/lib/strategy";
 import { useCommunity } from "@/store/community";
@@ -11,8 +11,8 @@ const enemyLabel = (e: string) => (e === "mixed" ? "No majority" : `${TROOP_LABE
 /** One line: how much community data there is and how far the closest group is from showing statistics. */
 export function communityLine(stats: { samples: number; groups: { n: number }[] } | null): string {
   if (!stats || !stats.samples) return "No shared results yet. Yours count from your first analyzed fight with a recon.";
-  const shown = stats.groups.filter((g) => g.n >= MIN_COMMUNITY_N).length;
-  const best = Math.max(0, ...stats.groups.filter((g) => g.n < MIN_COMMUNITY_N).map((g) => g.n));
+  const shown = stats.groups.filter(enoughForStats).length;
+  const best = Math.max(0, ...stats.groups.filter((g) => !enoughForStats(g)).map((g) => g.n));
   const parts = [`${stats.samples} shared ${stats.samples === 1 ? "result" : "results"}`];
   if (shown) parts.push(`${shown} ${shown === 1 ? "matchup has" : "matchups have"} enough reports to show win rates (History tab)`);
   else if (best) parts.push(`the closest matchup has ${best} of ${MIN_COMMUNITY_N} reports needed to show win rates`);
@@ -44,7 +44,7 @@ export default function CommunityPanel() {
     void load();
   }, [load]);
   if (!COMMUNITY_URL) return null;
-  const groups = (stats?.groups ?? []).filter((g) => g.n >= MIN_COMMUNITY_N);
+  const groups = (stats?.groups ?? []).filter(enoughForStats);
   return (
     <section className="card space-y-2">
       <h3 className="text-sm font-semibold">Community results</h3>

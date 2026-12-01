@@ -68,7 +68,7 @@ describe("aggregation", () => {
     expect(enemyKey({ bruisers: 40, hitmen: 30, bikers: 30 })).toBe("mixed");
   });
   it("groups by enemy type and lead troop, ignores invalid samples and shows a threshold", () => {
-    const many = Array.from({ length: MIN_COMMUNITY_N }, (_, i) => ({ ...s, lead: "hitmen", result: i === 0 ? "defeat" : "victory", ourLoss: 0.02 }));
+    const many = Array.from({ length: MIN_COMMUNITY_N }, (_, i) => ({ ...s, sender: (i % 4).toString(16).repeat(8), lead: "hitmen", result: i === 0 ? "defeat" : "victory", ourLoss: 0.02 }));
     const stats = aggregate([...many, { junk: true }]);
     expect(stats.samples).toBe(MIN_COMMUNITY_N);
     const g = stats.groups[0];
@@ -76,6 +76,13 @@ describe("aggregation", () => {
     expect(g.winRate).toBeCloseTo(0.9, 3);
     expect(communityFor(stats, "bikers", "hitmen")).not.toBeNull();
     expect(communityFor(aggregate([{ ...s, lead: "hitmen" }]), "bikers", "hitmen")).toBeNull(); // too few reports
+  });
+  it("lets one sender add only a few samples, and needs several senders", () => {
+    const flood = Array.from({ length: 40 }, () => ({ ...s, sender: "abcdef12", lead: "bikers", result: "victory" }));
+    const g = aggregate(flood).groups[0];
+    expect(g.n).toBe(5); // capped
+    expect(g.senders).toBe(1);
+    expect(communityFor(aggregate(flood), "bikers", "bikers")).toBeNull();
   });
 });
 

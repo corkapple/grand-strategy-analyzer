@@ -111,6 +111,18 @@ const words = (s: string) =>
     .replace(/[^\p{L}\p{N}%]+/gu, " ")
     .trim();
 
+const TROOP_WORD = /gangster|brawler|bruiser|gorilla|shooter|hitm[ae]n|deadeye|biker|hell on wheels|mortar/gi;
+/** The statement's numbers and troop names must appear in its quote, so a misleading statement cannot hide behind a harmless quote. */
+export function statementMatchesQuote(statement: string, quote: string): boolean {
+  const nums = (t: string) => new Set(t.replace(/,/g, "").match(/\d+(?:\.\d+)?/g) ?? []);
+  const q = nums(quote);
+  for (const n of nums(statement)) if (!q.has(n)) return false;
+  const troops = (t: string) => new Set((t.match(TROOP_WORD) ?? []).map((x) => normalizeTroop(x)));
+  const qt = troops(quote);
+  for (const t of troops(statement)) if (!qt.has(t)) return false;
+  return true;
+}
+
 /** True when every "..."-separated part of the quote appears in the page text. */
 export function quoteInPage(quote: string, pageText: string): boolean {
   const page = ` ${words(pageText)} `;
@@ -178,7 +190,7 @@ export function verifyFacts(
 
   for (const rawFact of parsed.data.facts) {
     const f = RawFact.safeParse(rawFact);
-    if (!f.success || !quoteInPage(f.data.quote, pageText)) {
+    if (!f.success || !quoteInPage(f.data.quote, pageText) || !statementMatchesQuote(f.data.statement, f.data.quote)) {
       dropped++;
       continue;
     }

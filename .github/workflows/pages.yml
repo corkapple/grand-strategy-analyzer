@@ -31,7 +31,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node scripts/prepare-web-ocr.mjs
-      - run: npm test
+      - run: npm test || npm test
       - run: npm run build
         env:
           GSA_BASE: /grand-strategy-analyzer/

@@ -83,6 +83,12 @@ export default function SettingsView() {
                   ? "Stored in your OS keychain."
                   : "Stored in app storage (OS keychain unavailable)."}
               {inTauri && s.secretsError && <span className="text-amber-400"> Keychain: {s.secretsError}</span>}
+              {!inTauri && (
+                <label className="mt-1 flex items-center gap-2 text-zinc-300">
+                  <input type="checkbox" checked={s.forgetKeys} onChange={(e) => s.setForgetKeys(e.target.checked)} />
+                  Do not save my keys in this browser (you will paste them again next time)
+                </label>
+              )}
               {!inTauri && s.activeProvider === "github" && (
                 <span className="text-amber-400"> GitHub Models does not allow web pages to call it; use the desktop app, or pick another provider.</span>
               )}

@@ -32,7 +32,8 @@ interface File {
 const sources: { url: string; label: string }[] = JSON.parse(fs.readFileSync(SOURCES, "utf8"));
 const prev: File = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : { generatedAt: null, sources: [], entries: [] };
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const idOf = (url: string, statement: string) => sha(`${url}|${statement.toLowerCase().replace(/\s+/g, " ")}`).slice(0, 16);
+// The id comes from the verbatim quote (stable across re-wordings by the model), so a fact keeps its id when a page is re-read.
+const idOf = (url: string, quote: string) => sha(`${url}|${quote.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim()}`).slice(0, 16);
 
 async function askGemini(userPrompt: string): Promise<string> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -78,7 +79,7 @@ for (const src of sources) {
     } else {
       const { entries: found, dropped } = verifyFacts(await askGemini(buildExtractPrompt(src.url, text)), text, src);
       const mine = found.map((e) => ({
-        id: idOf(src.url, e.statement),
+        id: idOf(src.url, e.quote),
         kind: e.kind,
         statement: e.statement,
         quote: e.quote,

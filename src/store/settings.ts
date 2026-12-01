@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { defaultProviderConfigs, getProvider } from "@/lib/providers/registry";
 import type { ProviderConfig, ProviderId } from "@/lib/providers";
+import { setOnPuterSignedOut } from "@/lib/providers/puter";
 import { KEYS_ACCOUNT, apiKeyAccount, getSecret, setSecret } from "@/lib/secrets";
 import type { Source } from "@/lib/knowledge";
 import { DEFAULT_STRATEGY, FORMATION_NAMES, type StrategyConfig, type TroopType } from "@/lib/strategy";
@@ -66,6 +67,9 @@ interface SettingsState {
   setLocalFirst: (v: boolean) => void;
   /** Look for a newer version of the app and offer to install it. */
   checkUpdates: boolean;
+  /** Web only: keep API keys in memory and never write them to browser storage. */
+  forgetKeys: boolean;
+  setForgetKeys: (v: boolean) => void;
   setCheckUpdates: (v: boolean) => void;
   /** Keep a diagnostic log on this computer (never sent anywhere). */
   keepLog: boolean;
@@ -95,6 +99,7 @@ const initial = () => ({
   autoFallback: true,
   keepLog: true,
   checkUpdates: true,
+  forgetKeys: false,
   localFirst: true,
   meshGuides: true,
   fallbackEnabled: true,
@@ -193,6 +198,7 @@ export const useSettings = create<SettingsState>()(
       secretsError: null,
       setLocalFirst: (localFirst) => set({ localFirst }),
       setCheckUpdates: (checkUpdates) => set({ checkUpdates }),
+      setForgetKeys: (forgetKeys) => set({ forgetKeys }),
       setKeepLog: (keepLog) => set({ keepLog }),
       setAutoFallback: (autoFallback) => set({ autoFallback }),
       setMeshGuides: (meshGuides) => set({ meshGuides }),
@@ -258,6 +264,7 @@ export const useSettings = create<SettingsState>()(
         autoFallback: s.autoFallback,
         keepLog: s.keepLog,
         checkUpdates: s.checkUpdates,
+        forgetKeys: s.forgetKeys,
         localFirst: s.localFirst,
         meshGuides: s.meshGuides,
         shareNoticeSeen: s.shareNoticeSeen,
@@ -269,7 +276,7 @@ export const useSettings = create<SettingsState>()(
         providers: Object.fromEntries(
           Object.entries(s.providers).map(([id, cfg]) => [
             id,
-            s.keychain ? { ...cfg, apiKey: undefined } : cfg,
+            s.keychain || s.forgetKeys ? { ...cfg, apiKey: undefined } : cfg,
           ]),
         ) as Record<ProviderId, ProviderConfig>,
       }),
@@ -306,3 +313,5 @@ export const useSettings = create<SettingsState>()(
     },
   ),
 );
+
+setOnPuterSignedOut(() => useSettings.getState().updateProvider("puter", { extra: { signedIn: "" } }));

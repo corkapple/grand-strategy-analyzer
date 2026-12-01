@@ -7,6 +7,8 @@ export interface CommunityGroup {
   /** Troop type the attack was led with. */
   lead: string;
   n: number;
+  /** Distinct sender-days behind the group (absent in older stats files). */
+  senders?: number;
   wins: number;
   winRate: number;
   avgOurLoss: number;
@@ -23,6 +25,10 @@ export interface CommunityStats {
 
 /** A group needs at least this many reports before the app shows it as a statistic. */
 export const MIN_COMMUNITY_N = 10;
+/** ...from at least this many different senders (days of a sender count once), so one person cannot make a statistic. */
+export const MIN_COMMUNITY_SENDERS = 3;
+/** Enough reports, from enough different senders, to show a group as a statistic. */
+export const enoughForStats = (g: { n: number; senders?: number }) => g.n >= MIN_COMMUNITY_N && (g.senders === undefined || g.senders >= MIN_COMMUNITY_SENDERS);
 
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let t: ReturnType<typeof setTimeout> | undefined;
@@ -61,5 +67,5 @@ export async function fetchStats(): Promise<CommunityStats | null> {
 /** Stats for one enemy type and the troop type we lead with, once enough reports exist. */
 export function communityFor(stats: CommunityStats | null, enemy: string, lead: string): CommunityGroup | null {
   const g = stats?.groups.find((x) => x.enemy === enemy && x.lead === lead);
-  return g && g.n >= MIN_COMMUNITY_N ? g : null;
+  return g && enoughForStats(g) ? g : null;
 }

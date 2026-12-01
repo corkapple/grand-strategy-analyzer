@@ -16,5 +16,6 @@ export function aggregate(samples: unknown[], now?: Date): {
     avgEnemyLoss: number;
     medianWinRatio: number | null;
     cheapWins: number;
+    senders: number;
   }[];
 };

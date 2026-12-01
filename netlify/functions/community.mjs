@@ -9,7 +9,7 @@ import { getStore } from "@netlify/blobs";
 import { validateSample } from "../../inbox/validate.mjs";
 
 const MAX_BODY = 2048;
-const DAILY_LIMIT_PER_IP = 200;
+const DAILY_LIMIT_PER_IP = 60;
 const json = (obj, status = 200, extra = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...extra } });
 
@@ -47,7 +47,8 @@ async function handle(req, context) {
     if (used >= DAILY_LIMIT_PER_IP) return json({ error: "rate limited" }, 429);
     await store.set(rlKey, String(used + 1));
 
-    await store.set(`s/${day}/${crypto.randomUUID()}`, JSON.stringify(v.sample));
+    // The per-day sender hash lets the aggregation cap what one sender adds; it cannot be traced back to a person.
+    await store.set(`s/${day}/${crypto.randomUUID()}`, JSON.stringify({ ...v.sample, sender: rlKey.split("/")[2] }));
     return new Response(null, { status: 204 });
   }
 
@@ -57,8 +58,12 @@ async function handle(req, context) {
       const day = url.searchParams.get("day") ?? "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: "day=YYYY-MM-DD required" }, 400);
       const { blobs } = await store.list({ prefix: `s/${day}/` });
-      const samples = (await Promise.all(blobs.slice(0, 5000).map((b) => store.get(b.key)))).filter(Boolean).map((t) => JSON.parse(t));
-      return json({ samples, next: null });
+      const keys = blobs.map((b) => b.key).sort();
+      // Pages of 1000, so a busy day is exported completely (the job follows `next`).
+      const offset = Math.max(0, Number.parseInt(url.searchParams.get("cursor") ?? "0", 10) || 0);
+      const page = keys.slice(offset, offset + 1000);
+      const samples = (await Promise.all(page.map((k) => store.get(k)))).filter(Boolean).map((t) => JSON.parse(t));
+      return json({ samples, next: offset + 1000 < keys.length ? String(offset + 1000) : null });
     }
     if (req.method === "DELETE") {
       const before = url.searchParams.get("before") ?? "";
@@ -83,7 +88,11 @@ async function handle(req, context) {
       if (!authorized(req)) return json({ error: "unauthorized" }, 401);
       const text = await req.text();
       if (text.length > 1_000_000) return json({ error: "too large" }, 413);
-      JSON.parse(text);
+      try {
+        JSON.parse(text);
+      } catch {
+        return json({ error: "bad json" }, 400);
+      }
       await store.set("stats", text);
       return new Response(null, { status: 204 });
     }

@@ -29,7 +29,11 @@ export function loadPuter(): Promise<PuterApi> {
     const s = document.createElement("script");
     s.src = SCRIPT;
     s.async = true;
-    s.onload = () => (window.puter ? resolve(window.puter) : reject(new Error("Puter loaded but is not available")));
+    s.onload = () => {
+      if (window.puter) return resolve(window.puter);
+      loading = null;
+      reject(new Error("Puter loaded but is not available"));
+    };
     s.onerror = () => {
       loading = null;
       reject(new Error("Could not load Puter (offline, or blocked by an extension)"));
@@ -37,6 +41,12 @@ export function loadPuter(): Promise<PuterApi> {
     document.head.appendChild(s);
   });
   return loading;
+}
+
+let onSignedOut: (() => void) | null = null;
+/** The settings store registers here so a Puter session that has ended turns the saved "signed in" flag off. */
+export function setOnPuterSignedOut(f: (() => void) | null) {
+  onSignedOut = f;
 }
 
 /** Opens Puter's sign-in window. Must be called from a click. */
@@ -86,7 +96,10 @@ export const puter: LLMProvider = {
     } catch (e) {
       throw new ProviderError((e as Error).message, "puter");
     }
-    if (!api.auth.isSignedIn()) throw new ProviderError("Not signed in to Puter. Sign in under Settings → Puter.", "puter");
+    if (!api.auth.isSignedIn()) {
+      onSignedOut?.();
+      throw new ProviderError("Not signed in to Puter. Sign in under Settings → Puter.", "puter");
+    }
     const options = { model, temperature: req.temperature ?? 0, max_tokens: 6000, normalize: true };
     const prompt = `${req.systemPrompt}\n\n${req.userPrompt}`;
     const messages = [

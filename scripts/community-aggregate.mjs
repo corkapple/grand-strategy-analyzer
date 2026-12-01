@@ -32,6 +32,8 @@ export function enemyKey(e) {
 
 /** Apps older than this counted a battle twice, took troop types from icon guesses, or shared a lead guessed from the formation. */
 export const MIN_APP = "0.1.19";
+/** Most samples one sender hash (one per day) may add to one matchup. */
+export const MAX_PER_SENDER = 5;
 const parts = (v) => String(v).split(/[.+-]/).slice(0, 3).map((n) => Number.parseInt(n, 10) || 0);
 export function versionAtLeast(app, min = MIN_APP) {
   const a = parts(app);
@@ -42,15 +44,23 @@ export function versionAtLeast(app, min = MIN_APP) {
 
 export function aggregate(rawSamples, now = new Date()) {
   const samples = rawSamples
-    .map((s) => validateSample(s))
-    .filter((v) => v.ok)
-    .map((v) => v.sample)
+    .map((raw) => {
+      const { sender, ...rest } = raw ?? {};
+      const v = validateSample(rest);
+      return v.ok ? { ...v.sample, sender: typeof sender === "string" && /^[0-9a-f]{8,32}$/.test(sender) ? sender : "legacy" } : null;
+    })
+    .filter(Boolean)
     .filter((s) => versionAtLeast(s.app));
   const groups = new Map();
+  const perSender = new Map();
   for (const s of samples) {
     const lead = leadOf(s);
     if (!lead) continue;
     const key = `${enemyKey(s.enemy)}|${lead}`;
+    // One sender (per day) can add only a few samples to a matchup, so a flood of fakes cannot move the numbers.
+    const sk = `${key}|${s.day}|${s.sender}`;
+    if (s.sender !== "legacy" && (perSender.get(sk) ?? 0) >= MAX_PER_SENDER) continue;
+    perSender.set(sk, (perSender.get(sk) ?? 0) + 1);
     (groups.get(key) ?? groups.set(key, []).get(key)).push(s);
   }
   const out = [...groups.entries()].map(([key, g]) => {
@@ -61,6 +71,7 @@ export function aggregate(rawSamples, now = new Date()) {
       enemy,
       lead,
       n: g.length,
+      senders: new Set(g.map((s) => s.sender)).size,
       wins: wins.length,
       winRate: r(wins.length / g.length, 3),
       avgOurLoss: r(avg(g.map((s) => s.ourLoss)), 4),
@@ -82,11 +93,8 @@ async function main() {
   const base = process.env.COMMUNITY_URL?.replace(/\/$/, "");
   const token = process.env.EXPORT_TOKEN;
   if (base && token) {
-    // Re-fetch the last 3 days (late arrivals), and anything newer than the newest archived day.
-    const archived = fs.readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort();
-    const last = archived.at(-1)?.slice(0, 10);
-    const start = new Date(Date.now() - 3 * 864e5);
-    const from = last && new Date(last) < start ? new Date(last) : start;
+    // Re-fetch the last 3 days (late arrivals); older days are already archived.
+    const from = new Date(Date.now() - 3 * 864e5);
     for (let d = new Date(from); d <= new Date(); d = new Date(d.getTime() + 864e5)) {
       const day = d.toISOString().slice(0, 10);
       const lines = [];
