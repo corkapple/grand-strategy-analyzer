@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-13T17:55:26.737Z",
-  "samples": 12,
+  "generatedAt": "2026-12-14T19:29:48.496Z",
+  "samples": 13,
   "groups": [
     {
       "enemy": "hitmen",
@@ -13,6 +13,20 @@
       "avgOurLoss": 0.005,
       "medianOurLoss": 0.006,
       "avgEnemyLoss": 0.147,
+      "medianWinRatio": null,
+      "cheapWins": 0
+    },
+    {
+      "enemy": "mixed",
+      "lead": "hitmen",
+      "n": 1,
+      "senders": 1,
+      "topSenderShare": 1,
+      "wins": 0,
+      "winRate": 0,
+      "avgOurLoss": 0.313,
+      "medianOurLoss": 0.313,
+      "avgEnemyLoss": 0.17,
       "medianWinRatio": null,
       "cheapWins": 0
     }
