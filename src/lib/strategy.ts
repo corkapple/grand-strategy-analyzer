@@ -1,4 +1,5 @@
 import type { CombatReport } from "./schema";
+import { trapInfo } from "./traps";
 
 export type TroopType = "bruisers" | "hitmen" | "bikers" | "mortars";
 
@@ -197,6 +198,18 @@ export function computeStrategy(
   const topTrap = [...trapRows].sort((x, y) => y[1] - x[1])[0];
   const dominantTrap =
     trapSum > 0 ? { name: topTrap[0], share: topTrap[1] / trapSum } : null;
+
+  // Heads-up only: the size of the trap effect is unknown, so the mix is not changed by it.
+  const info = dominantTrap ? trapInfo(dominantTrap.name) : undefined;
+  if (info && dominantTrap && dominantTrap.share >= 0.5) {
+    const lead = Object.entries(composition).sort((x, y) => y[1] - x[1])[0]?.[0] as TroopType | undefined;
+    notes.push(
+      `${info.name} traps (${pc(dominantTrap.share)} of the top-tier traps) are strong against ${TROOP_LABEL[info.strongAgainst]} and weak against ${TROOP_LABEL[info.weakAgainst]}.` +
+        (lead && lead === info.strongAgainst
+          ? ` You are leading with ${TROOP_LABEL[lead]}, so expect extra trap losses.`
+          : ""),
+    );
+  }
 
   return { shares, dominant, composition, formation, verdict, reasons, dominantTrap, notes };
 }
