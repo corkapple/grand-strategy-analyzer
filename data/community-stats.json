@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-17T09:58:59.376Z",
-  "samples": 13,
+  "generatedAt": "2026-12-18T09:45:36.874Z",
+  "samples": 14,
   "groups": [
     {
       "enemy": "hitmen",
       "lead": "bruisers",
-      "n": 3,
-      "senders": 3,
-      "topSenderShare": 0.33,
-      "wins": 0,
-      "winRate": 0,
-      "avgOurLoss": 0.005,
-      "medianOurLoss": 0.006,
-      "avgEnemyLoss": 0.147,
-      "medianWinRatio": null,
-      "cheapWins": 0
+      "n": 4,
+      "senders": 4,
+      "topSenderShare": 0.25,
+      "wins": 1,
+      "winRate": 0.25,
+      "avgOurLoss": 0.004,
+      "medianOurLoss": 0.0045,
+      "avgEnemyLoss": 0.32,
+      "medianWinRatio": 0.5,
+      "cheapWins": 1
     },
     {
       "enemy": "mixed",
