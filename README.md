@@ -96,3 +96,7 @@ Source, build steps, architecture and tests: [Developer guide](docs/DEVELOPER.md
 ---
 
 *Unofficial fan tool. Not affiliated with the makers of The Grand Mafia.*
+
+## License
+
+[MIT](LICENSE)
