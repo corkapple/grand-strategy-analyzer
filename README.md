@@ -1,8 +1,8 @@
 <div align="center">
 
-# Grand Strategy Analyzer
+# Grand Strategy Analyzer: Grand Mafia recon and battle report analyzer
 
-**Drop in your Grand Mafia screenshots. Get the best attack in seconds.**
+**Free Grand Mafia attack calculator for Windows, Mac and the browser. Drop in your screenshots, get the best attack in seconds.**
 
 A free desktop app for Windows and Mac that reads your recon reports and battle mails, tells you exactly
 what to send, and learns from every fight you win.
@@ -72,6 +72,17 @@ That's it. The [full guide](docs/USING-THE-APP.md) explains every screen in plai
 - The app shares **anonymous numbers only** (enemy troop mix, army sizes, result, losses) to improve the advice for
   everyone. **Never** screenshots, names, coordinates or keys. You can switch it off in Settings, and you can see
   exactly what was sent. Details: [Privacy](docs/PRIVACY.md).
+
+## FAQ
+
+**How do I know what troops to send in Grand Mafia?**
+Drop in the recon report. The app reads the defense, applies the counter chart (Bikers beat Bruisers, Bruisers beat Hitmen, Hitmen beat Bikers) and recommends the troop mix, formation and solo or rally.
+
+**Is it free?**
+Yes. The AI services it can use have free tiers. See [Get a free key](docs/FREE-KEY.md).
+
+**Does it send my screenshots anywhere?**
+Screenshots are read on your own computer first. Only if a number can't be verified is an AI service you chose asked. See [Privacy](docs/PRIVACY.md).
 
 ## Need help?
 
