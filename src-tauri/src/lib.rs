@@ -292,6 +292,7 @@ fn open_chat(site: String) -> Result<(), String> {
         "deepseek" => "https://chat.deepseek.com/",
         "mistral" => "https://chat.mistral.ai/chat",
         "chatgpt" => "https://chatgpt.com/",
+        "report" => "https://github.com/corkapple/grand-strategy-analyzer/issues/new?template=wrong-reading.md",
         _ => return Err("unknown chat site".into()),
     };
     #[cfg(target_os = "macos")]

@@ -6,6 +6,7 @@ import App from "./App";
 import BattleDashboard from "./components/BattleDashboard";
 import Dashboard from "./components/Dashboard";
 import RematchPanel from "./components/RematchPanel";
+import { EXAMPLE_RECON } from "./lib/example";
 import type { BattleRecord, ReconRecord } from "./lib/history";
 import type { KnowledgeEntry } from "./lib/knowledge";
 import { parseBattleReport, parseCombatReport } from "./lib/schema";
@@ -82,6 +83,13 @@ describe("screens render without crashing", () => {
     // Settings tab
     expect(html).toContain("Provider");
     expect(html).toContain("Playbook: acceptable losses");
+  });
+
+  it("the made-up example is a sensible report with no location", async () => {
+    expect(EXAMPLE_RECON.location).toBeNull();
+    const html = await render(<Dashboard report={EXAMPLE_RECON} config={DEFAULT_STRATEGY} />);
+    expect(html).toContain("Example Station");
+    expect(html).toContain("send 100% Bruisers");
   });
 
   it("the recon dashboard shows the majority guard and the playbook", async () => {

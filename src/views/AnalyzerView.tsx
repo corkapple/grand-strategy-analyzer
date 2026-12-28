@@ -7,7 +7,7 @@ import type { BattleRecord, HistoryRecord } from "@/lib/history";
 import { learningSummary } from "@/lib/playbook";
 import type { ReportKind } from "@/lib/prompt";
 import { getProvider, type ImageInput } from "@/lib/providers";
-import { CHAT_SITES, copyCombined, copyImage, copyText, openChat } from "@/lib/providers/clipboard";
+import { CHAT_SITES, copyCombined, copyImage, copyText, openChat, openReport } from "@/lib/providers/clipboard";
 import { buildUserPrompt, systemPromptFor } from "@/lib/prompt";
 import { fallbackCandidates } from "@/lib/providers/fallback";
 import {
@@ -21,6 +21,7 @@ import RematchPanel from "@/components/RematchPanel";
 import { CommunityLine } from "@/components/CommunityPanel";
 import { debugReport, lastRun, log, newRun } from "@/lib/log";
 import { fingerprint, leadInfo, pairBattles } from "@/lib/history";
+import { EXAMPLE_RECON } from "@/lib/example";
 import { TROOP_LABEL } from "@/lib/strategy";
 import { useCommunity } from "@/store/community";
 import { useHistory } from "@/store/history";
@@ -47,6 +48,8 @@ export default function AnalyzerView() {
   const [unsaved, setUnsaved] = useState<{ r: AutoResult; shots: ImageInput[]; providerId: string } | null>(null);
   const [runId, setRunId] = useState<string | undefined>(lastRun());
   const [copiedDebug, setCopiedDebug] = useState(false);
+  /** The result on screen is the made-up example: it is never saved. */
+  const [example, setExample] = useState(false);
   const [manual, setManual] = useState<{ prompt: string; reply: string } | null>(null);
   const abort = useRef<AbortController | null>(null);
 
@@ -84,6 +87,7 @@ export default function AnalyzerView() {
     setManual(null);
     setReconFailed(false);
     setUnsaved(null);
+    setExample(false);
   };
 
   const save = async (
@@ -123,6 +127,7 @@ export default function AnalyzerView() {
   };
 
   const show = (r: AutoResult, shots: ImageInput[], providerId: string, verified = true) => {
+    setExample(false);
     setRecon(r.recon);
     setBattle(r.battle);
     setReconFailed(r.reconFailed && !r.recon);
@@ -251,6 +256,28 @@ export default function AnalyzerView() {
             {copiedDebug ? "Copied!" : "Copy debug info"}
           </button>
         )}
+        {!images.length && !recon && !battle && !busy && (
+          <button
+            className="btn"
+            onClick={() => {
+              reset();
+              setRecon(EXAMPLE_RECON);
+              setExample(true);
+              log("example.shown", {});
+            }}
+          >
+            Try with an example
+          </button>
+        )}
+        {(recon || battle || error) && !example && !busy && (
+          <button
+            className="text-xs text-zinc-400 underline"
+            title="Opens a new GitHub issue in your browser. Nothing is sent automatically."
+            onClick={() => void openReport().catch((e) => setError(String(e)))}
+          >
+            Report a wrong reading
+          </button>
+        )}
         {busy && (
           <button className="btn" onClick={() => abort.current?.abort()}>
             Cancel
@@ -371,6 +398,16 @@ export default function AnalyzerView() {
         </div>
       )}
 
+      {example && (
+        <div className="card flex flex-wrap items-center gap-3 text-sm">
+          <span className="text-amber-400">
+            <b>Example with made-up numbers.</b> Nothing is saved. Drop your own screenshots above to analyze a real target.
+          </span>
+          <button className="btn" onClick={reset}>
+            Close example
+          </button>
+        </div>
+      )}
       {recon && <Dashboard report={recon} config={strategy} />}
       {battle && <BattleDashboard report={battle} />}
       {battle && savedBattle && leadSource !== "troops" && leadSource !== "you" && (

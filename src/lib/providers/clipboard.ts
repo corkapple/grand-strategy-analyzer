@@ -72,6 +72,18 @@ export async function openChat(site: string): Promise<void> {
   }
 }
 
+/** A new "wrong reading" issue. A fixed address: nothing from the app goes into it. */
+export const REPORT_URL = "https://github.com/corkapple/grand-strategy-analyzer/issues/new?template=wrong-reading.md";
+
+export async function openReport(): Promise<void> {
+  if (inTauri) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("open_chat", { site: "report" });
+  } else {
+    window.open(REPORT_URL, "_blank", "noopener");
+  }
+}
+
 /**
  * Manual fallback. Copies a ready-to-send query (system + user prompt) to the
  * clipboard. The user pastes it, plus the screenshot, into any chat UI and then
