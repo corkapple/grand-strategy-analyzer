@@ -15,7 +15,9 @@ const args = new Set(process.argv.slice(2));
 const version = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
 const SERVER = (process.env.GSA_UPDATE_SERVER ?? "https://gsa-community-udz745.netlify.app").replace(/\/$/, "");
 const KEY = process.env.GSA_UPDATER_KEY ?? path.join(os.homedir(), ".tauri", "gsa-updater.key");
-const updatesDir = path.join(root, "site", "updates");
+// Staged outside the project: a cloud-synced project folder (OneDrive) renamed or dropped the files mid-publish.
+const siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "gsa-site-"));
+const updatesDir = path.join(siteDir, "updates");
 const outDir = path.join(updatesDir, version);
 
 const platforms = {};
@@ -37,15 +39,17 @@ if (args.has("--windows")) {
   const exe = fs.readdirSync(tmp).find((f) => f.endsWith("setup.exe"));
   if (!exe) throw new Error("no Windows installer on the release yet: run the Build desktop apps workflow first");
   const file = path.join(tmp, exe);
-  execFileSync("npx", ["tauri", "signer", "sign", "-f", KEY, "-p", "", file], { cwd: root, stdio: "inherit" });
+  // release-mac.sh exports the key itself for the Mac build; the signer refuses that together with -f.
+  const env = { ...process.env };
+  delete env.TAURI_SIGNING_PRIVATE_KEY;
+  delete env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD;
+  execFileSync("npx", ["tauri", "signer", "sign", "-f", KEY, "-p", "", file], { cwd: root, stdio: "inherit", env });
   add("windows-x86_64", file, "GrandStrategyAnalyzer_x64-setup.exe");
 }
 if (!Object.keys(platforms).length) throw new Error("nothing to publish: pass --arm, --intel or --windows");
 
-// The folder is replaced only now: a cloud-synced project (OneDrive) can delete a freshly re-created folder
-// while the slow signing step runs.
-fs.rmSync(updatesDir, { recursive: true, force: true }); // only the current version is served
 fs.mkdirSync(outDir, { recursive: true });
+fs.copyFileSync(path.join(root, "site", "index.html"), path.join(siteDir, "index.html"));
 for (const [file, name] of packages) fs.copyFileSync(file, path.join(outDir, name));
 
 const notes =
@@ -56,8 +60,6 @@ fs.writeFileSync(
 );
 console.log(`manifest for ${version}: ${Object.keys(platforms).join(", ")}`);
 
-for (const [, name] of packages)
-  if (!fs.existsSync(path.join(outDir, name))) throw new Error(`${name} vanished from ${outDir}; run again`);
 console.log("deploying the update server ...");
-execFileSync("npx", ["netlify", "deploy", "--prod", "--dir", "site", "--functions", "netlify/functions"], { cwd: root, stdio: "inherit" });
+execFileSync("npx", ["netlify", "deploy", "--prod", "--no-build", "--dir", siteDir, "--functions", "netlify/functions"], { cwd: root, stdio: "inherit" });
 console.log(`Published: ${SERVER}/updates/latest.json`);
