@@ -18,14 +18,12 @@ const KEY = process.env.GSA_UPDATER_KEY ?? path.join(os.homedir(), ".tauri", "gs
 const updatesDir = path.join(root, "site", "updates");
 const outDir = path.join(updatesDir, version);
 
-fs.rmSync(updatesDir, { recursive: true, force: true }); // only the current version is served
-fs.mkdirSync(outDir, { recursive: true });
-
 const platforms = {};
+const packages = []; // [source, served name], copied once everything is signed
 function add(key, file, name) {
   const sig = `${file}.sig`;
   if (!fs.existsSync(file) || !fs.existsSync(sig)) throw new Error(`missing signed package for ${key}: ${file}(.sig)`);
-  fs.copyFileSync(file, path.join(outDir, name));
+  packages.push([file, name]);
   platforms[key] = { signature: fs.readFileSync(sig, "utf8").trim(), url: `${SERVER}/updates/${version}/${name}` };
   console.log(`  ${key}: ${name} (${(fs.statSync(file).size / 1e6).toFixed(0)} MB)`);
 }
@@ -44,6 +42,12 @@ if (args.has("--windows")) {
 }
 if (!Object.keys(platforms).length) throw new Error("nothing to publish: pass --arm, --intel or --windows");
 
+// The folder is replaced only now: a cloud-synced project (OneDrive) can delete a freshly re-created folder
+// while the slow signing step runs.
+fs.rmSync(updatesDir, { recursive: true, force: true }); // only the current version is served
+fs.mkdirSync(outDir, { recursive: true });
+for (const [file, name] of packages) fs.copyFileSync(file, path.join(outDir, name));
+
 const notes =
   process.env.GSA_UPDATE_NOTES ?? execFileSync("git", ["log", "-1", "--pretty=%s"], { cwd: root, encoding: "utf8" }).trim();
 fs.writeFileSync(
@@ -52,6 +56,8 @@ fs.writeFileSync(
 );
 console.log(`manifest for ${version}: ${Object.keys(platforms).join(", ")}`);
 
+for (const [, name] of packages)
+  if (!fs.existsSync(path.join(outDir, name))) throw new Error(`${name} vanished from ${outDir}; run again`);
 console.log("deploying the update server ...");
 execFileSync("npx", ["netlify", "deploy", "--prod", "--dir", "site", "--functions", "netlify/functions"], { cwd: root, stdio: "inherit" });
 console.log(`Published: ${SERVER}/updates/latest.json`);

@@ -48,13 +48,11 @@ except Google Chrome or Microsoft Edge (only for "Browser Web Automation" mode).
 - **macOS (on a Mac):** `npm run tauri:build:mac-arm` (Apple Silicon) or `npm run tauri:build:mac-intel`
   (needs `rustup target add x86_64-apple-darwin`). Output: `src-tauri/target/<target>/release/bundle/`
   (`macos/*.app`, `dmg/*.dmg`).
-- **Releasing from a Mac (no GitHub Actions minutes):** `npm run release:mac` builds the Apple Silicon app and attaches it to the
-  release for the version in `package.json` (`npm run release:mac -- --intel` also builds the Intel app). Bump the version in
-  `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` first, and commit.
-- **Windows:** must be built on Windows. Run the "Build desktop apps" workflow by hand when you need it:
-  `gh workflow run build.yml -f tag=v0.1.9`. It builds the Windows installers and attaches them to that release. It never
-  runs by itself, because macOS minutes cost 10x and Windows 2x on a private repository (add `-f mac=true` to also build the
-  Mac apps on GitHub). On a Windows PC with Rust and MSVC Build Tools you can also run `npm run tauri:build:win`.
+- **Releasing from a Mac:** `npm run release:mac` builds the Apple Silicon app (`-- --intel` also the Intel one), starts the
+  Windows build on GitHub and attaches everything to the release for the version in `package.json`. See "Releasing a version" below.
+- **Windows:** must be built on Windows. The release script runs the "Build desktop apps" workflow; by hand it is
+  `gh workflow run build.yml -f tag=v<version>` (add `-f mac=true` to also build the Mac apps on GitHub). Actions minutes are
+  free while the repository is public. On a Windows PC with Rust and MSVC Build Tools you can also run `npm run tauri:build:win`.
 - Builds are **unsigned**. macOS: right-click the app, choose Open the first time (or
   `xattr -dr com.apple.quarantine "/Applications/Grand Strategy Analyzer.app"`). Windows SmartScreen:
   More info, then Run anyway. Removing these warnings needs an Apple Developer ID / a code-signing
@@ -194,11 +192,10 @@ public key in `src-tauri/tauri.conf.json`, or whose embedded version differs fro
   maintainer's Mac (never in the repository or in GitHub secrets: whoever holds it can ship code to every install).
   **Back it up** (for example in a password manager). If it is lost, installed apps cannot be updated again and everyone must
   reinstall by hand with a new key.
-- **Releasing a Mac version:** bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, commit, run
-  `npm run release:mac -- --intel`. It builds signed packages, attaches the DMGs to the GitHub release and runs
-  `scripts/publish-update.mjs`, which publishes `latest.json` and the packages to the update server.
-- **Windows:** run the "Build desktop apps" workflow (it builds the installer **unsigned for updates**), then
-  `node scripts/publish-update.mjs --arm --intel --windows`, which downloads the installer, signs it on this Mac and republishes
-  the manifest. Until then Windows users are not offered that version.
+- **Releasing a version:** bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, commit,
+  push, then run `npm run release:mac -- --intel`. It builds the signed Mac packages, has the "Build desktop apps" workflow
+  build the Windows installers, attaches everything to the GitHub release and runs `scripts/publish-update.mjs`, which signs
+  the Windows installer on this Mac and publishes `latest.json` and the packages to the update server.
+  Add `--no-windows` to skip Windows. If the Windows build fails, only the Mac update is published.
 - **Test hook:** `GSA_UPDATE_TEST_ENDPOINT=<https url of a manifest>` makes a copy of the app check that manifest, install the
   update and restart (log in `$TMPDIR/gsa-update-test.log`). Run it from a normal folder, not `/tmp` (a symlink the updater rejects).
